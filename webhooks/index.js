@@ -10,6 +10,7 @@ const {
 const fs = require('fs')
 const path = require('path')
 const vuepress = require('vuepress')
+const collectTargets = require('./targets')
 
 console.log(`Port: ${port}`)
 console.log(`Secret: ${secret}`)
@@ -47,24 +48,6 @@ async function purgeCloudflareCache(urls) {
             console.log(JSON.stringify(e))
         }
     }
-}
-
-function collectTargets(body) {
-    let targets = new Set()
-    body.commits.forEach(commit => {
-        let changes = commit.added.concat(commit.removed).concat(commit.modified)
-        changes.forEach(change => {
-            let i = change.indexOf('/')
-            if (i != -1) {
-                let target = change.substring(0, i)
-                if (target in sites) {
-                    targets.add(target)
-                }
-            }
-        })
-    })
-
-    return targets
 }
 
 function collectFiles(parent, files) {
@@ -117,7 +100,7 @@ http.createServer(function (req, res) {
 
         let targets
         try {
-            targets = collectTargets(JSON.parse(body))
+            targets = collectTargets(JSON.parse(body), sites)
         } catch (e) {
             console.log(e)
             res.write(e.toString())
